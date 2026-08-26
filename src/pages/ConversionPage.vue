@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from "vue";
+import { ref, computed } from "vue";
 import { useConvertStore } from "@/stores/convert";
 import AlertComponent from "@/components/AlertComponent";
 
@@ -9,6 +9,27 @@ const loading = ref(false);
 const master = ref(null);
 const fleet = ref(null);
 const vehicleField = ref("vehicleNumber");
+
+const isDisabled = computed(
+  () =>
+    !master.value ||
+    !fleet.value ||
+    fileRule(master.value) !== true ||
+    fileRule(fleet.value) !== true,
+);
+
+const fileRule = (value) => {
+  if (!value) return true;
+
+  const file = Array.isArray(value) ? value[0] : value;
+
+  const isValid =
+    file.name.toLowerCase().endsWith(".xlsx") &&
+    file.type ===
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+  return isValid || "Please select a valid XLSX file.";
+};
 
 const submit = async () => {
   loading.value = true;
@@ -47,12 +68,14 @@ const submit = async () => {
             v-model="master"
             label="File input"
             variant="outlined"
-            accept="application/vnd.ms-excel"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            :rules="[fileRule]"
           ></v-file-input>
           <div class="text-description">
             ไฟล์ข้อมูลรถเป็นไฟล์ Excel
             ใช้สำหรับการจับคู่ระหว่างหมายเลขบัตรและหมายเลขรถที่อยู่ในระบบ Fleet
             Expert Professional
+            <span class="highlight">Accept: .xlsx only</span>
           </div>
           <div class="text-file-example">
             ตัวอย่างไฟล์ Master file:
@@ -68,11 +91,14 @@ const submit = async () => {
             v-model="fleet"
             label="File input"
             variant="outlined"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            :rules="[fileRule]"
           ></v-file-input>
           <div class="text-description">
             ไฟล์ที่ได้รับจากบริษัท
             เพื่อเป็นไฟล์ต้นฉบับสำหรับแปลงข้อมูลให้เป็นรูปแบบของโปรแกรม Fleet
             Expert Pro
+            <span class="highlight">Accept: .xlsx only</span>
           </div>
           <div class="text-file-example">
             ตัวอย่างไฟล์ Fuel Info:
@@ -120,7 +146,7 @@ const submit = async () => {
             color="primary"
             :loading="loading"
             block
-            :disabled="!master || !fleet"
+            :disabled="isDisabled"
             @click="submit"
           />
         </v-col>
@@ -145,6 +171,12 @@ const submit = async () => {
 }
 .text-file-example {
   color: #1e88e5;
+  font-size: 12px;
+  font-weight: 500;
+}
+.highlight {
+  color: #e53935;
+  background-color: #fffb04;
   font-size: 12px;
   font-weight: 500;
 }
