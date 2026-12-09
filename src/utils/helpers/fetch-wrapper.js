@@ -36,7 +36,15 @@ function request(method) {
     try {
       // 🔁 call with automatic retry for 429
       const response = await fetchWithRetry(url, requestOptions, 3);
-      return handleResponse(response);
+      return await handleResponse(response);
+    } catch (error) {
+      // 🌐 network failure (server down, offline, CORS) — fetch throws TypeError
+      if (error instanceof TypeError) {
+        return Promise.reject(
+          "Cannot connect to the server. Please check your internet connection and try again.",
+        );
+      }
+      throw error;
     } finally {
       loadingStore.stopLoading(); // 🧩 stop global loader
     }
@@ -155,7 +163,15 @@ async function handleResponse(response) {
       });
     }
 
-    return Promise.reject("Unexpected non-JSON error response");
+    // ✅ use the server's message when it sent one as plain text
+    const text = (await blobData.text().catch(() => "")).trim();
+    const isReadable = text && text.length <= 300 && !text.startsWith("<");
+
+    return Promise.reject(
+      isReadable
+        ? text
+        : `Request failed (${response.status} ${response.statusText || "Error"})`,
+    );
   }
 
   return blobData;

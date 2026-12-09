@@ -3,10 +3,12 @@ import { useAuthStore } from "@/stores/auth";
 import router from "@/router";
 
 export default {
+  emits: ["navigate"],
   setup() {
     const authStore = useAuthStore();
 
     const listItem = [
+      { title: "ข้อมูลส่วนตัว", action: "profile", icon: "mdi-account-circle-outline" },
       { title: "logout", action: "logout", icon: "mdi-logout" },
     ];
 
@@ -19,6 +21,9 @@ export default {
     onClick(action) {
       if (action === "logout") {
         this.authStore.logout();
+      } else if (action === "profile") {
+        this.$emit("navigate");
+        router.push("/profile");
       } else if (action === "edit-profile") {
         router.replace("/edit-profile");
       } else if (action === "change-pwd") {

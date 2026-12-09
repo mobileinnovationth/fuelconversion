@@ -1,15 +1,19 @@
 import "vuetify/styles";
 import { createVuetify } from "vuetify";
+import { getInitialTheme } from "@/composables/useAppTheme";
 
-const ORANGE = "#FE7F2D";
-const ORANGE_DARK = "#E56A18";
+// Accent colours match the --fc-accent tokens in styles/main.scss
+const ORANGE = "#C2410C";
+const ORANGE_DARK = "#9A3412";
+const ORANGE_NIGHT = "#FB923C";
+const ORANGE_NIGHT_HOVER = "#FDBA74";
 
 export default createVuetify({
   icons: {
     defaultSet: "mdi",
   },
   theme: {
-    defaultTheme: "light",
+    defaultTheme: getInitialTheme(),
     themes: {
       light: {
         dark: false,
@@ -38,11 +42,11 @@ export default createVuetify({
           "error-darken-1": "#DC2626",
           "on-error": "#FFFFFF",
 
-          background: "#EAECF0",
-          "on-background": "#000000",
+          background: "#F4F5F7",
+          "on-background": "#111827",
 
           surface: "#FFFFFF",
-          "on-surface": "#000000",
+          "on-surface": "#111827",
 
           "grey-50": "#F9FAFB",
           "grey-100": "#F3F4F6",
@@ -97,9 +101,9 @@ export default createVuetify({
       dark: {
         dark: true,
         colors: {
-          primary: ORANGE,
-          "on-primary": "#FFFFFF",
-          "primary-darken-1": ORANGE_DARK,
+          primary: ORANGE_NIGHT,
+          "on-primary": "#1A0E05",
+          "primary-darken-1": ORANGE_NIGHT_HOVER,
 
           secondary: "#EAECF0",
           "secondary-darken-1": "#D1D5DB",
@@ -121,11 +125,11 @@ export default createVuetify({
           "error-darken-1": "#DC2626",
           "on-error": "#FFFFFF",
 
-          background: "#000000",
-          "on-background": "#EAECF0",
+          background: "#0B0F17",
+          "on-background": "#F3F4F6",
 
-          surface: "#111111",
-          "on-surface": "#EAECF0",
+          surface: "#141A24",
+          "on-surface": "#F3F4F6",
 
           "grey-50": "#1A1A1A",
           "grey-100": "#222222",
@@ -147,7 +151,7 @@ export default createVuetify({
           "chat-bg": "#111111",
         },
         variables: {
-          "code-color": ORANGE,
+          "code-color": ORANGE_NIGHT,
           "overlay-scrim-background": "#000000",
           "tooltip-background": "#EAECF0",
 

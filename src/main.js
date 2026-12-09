@@ -9,6 +9,10 @@ import i18n from "./plugins/language";
 
 import 'vuetify/styles'
 import '@mdi/font/css/materialdesignicons.css'
+import '@fontsource/ibm-plex-sans-thai/400.css'
+import '@fontsource/ibm-plex-sans-thai/500.css'
+import '@fontsource/ibm-plex-sans-thai/600.css'
+import '@fontsource/ibm-plex-sans-thai/700.css'
 import "./styles/main.scss";
 
 const app = createApp(App);

@@ -25,7 +25,8 @@ export const useConvertStore = defineStore("convert", {
 
         const a = document.createElement("a");
         a.href = url;
-        a.download = `${vehicleField}_output_${Date.now()}.csv`;
+        const fileName = `${vehicleField}_output_${Date.now()}.csv`;
+        a.download = fileName;
 
         document.body.appendChild(a);
         a.click();
@@ -33,7 +34,7 @@ export const useConvertStore = defineStore("convert", {
 
         window.URL.revokeObjectURL(url);
 
-        return true;
+        return fileName;
       } catch (error) {
         console.error(error.message || error);
         throw error;

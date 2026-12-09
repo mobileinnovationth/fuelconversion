@@ -13,10 +13,12 @@
     "type-check": "vue-tsc --build --force"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-sans-thai": "^5.3.1",
     "@fontsource/roboto": "^5.2.10",
     "@mdi/font": "7.4.47",
     "@mdi/js": "^7.4.47",
     "dayjs": "^1.11.21",
+    "driver.js": "^1.14.0",
     "pinia": "^3.0.4",
     "sweetalert2": "^11.26.25",
     "vue": "^3.5.30",

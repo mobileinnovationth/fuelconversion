@@ -13,5 +13,10 @@ export default {
       name: "Default",
       component: () => import("@/pages/ConversionPage.vue"),
     },
+    {
+      path: "profile",
+      name: "Profile",
+      component: () => import("@/pages/ProfilePage.vue"),
+    },
   ],
 };

@@ -1,0 +1,108 @@
+/* ===== Theme tokens (switched by data-theme on <html>, see useAppTheme) ===== */
+:root,
+[data-theme="light"] {
+  --fc-page: #f4f5f7;
+  --fc-surface: #ffffff;
+  --fc-border: #e5e7eb;
+  --fc-border-strong: #d1d5db;
+  --fc-text: #111827;
+  --fc-text2: #374151;
+  --fc-muted: #4b5563;
+  --fc-subtle: #6b7280;
+  --fc-accent: #c2410c;
+  --fc-accent-hover: #9a3412;
+  --fc-accent-soft: #ffedd5;
+  --fc-accent-tint: #fff7ed;
+  --fc-on-accent: #ffffff;
+  --fc-dz: #fafafa;
+  --fc-chip: #f3f4f6;
+  --fc-thead: #f9fafb;
+  --fc-ok: #15803d;
+  --fc-ok-text: #166534;
+  --fc-ok-bg: #f0fdf4;
+  --fc-ok-border: #bbf7d0;
+  --fc-ok-soft: #dcfce7;
+  --fc-danger: #b91c1c;
+  --fc-radio-off: #9ca3af;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --fc-page: #0b0f17;
+  --fc-surface: #141a24;
+  --fc-border: #273041;
+  --fc-border-strong: #3a4456;
+  --fc-text: #f3f4f6;
+  --fc-text2: #d1d5db;
+  --fc-muted: #a7b0be;
+  --fc-subtle: #8b95a5;
+  --fc-accent: #fb923c;
+  --fc-accent-hover: #fdba74;
+  --fc-accent-soft: #3a2314;
+  --fc-accent-tint: #2a1d14;
+  --fc-on-accent: #1a0e05;
+  --fc-dz: #10151e;
+  --fc-chip: #1f2632;
+  --fc-thead: #182030;
+  --fc-ok: #4ade80;
+  --fc-ok-text: #86efac;
+  --fc-ok-bg: #10241a;
+  --fc-ok-border: #1f5e3a;
+  --fc-ok-soft: #163a26;
+  --fc-danger: #f87171;
+  --fc-radio-off: #6b7280;
+  color-scheme: dark;
+}
+
+/* ===== Base ===== */
+$fc-font: "IBM Plex Sans Thai", system-ui, sans-serif;
+
+body,
+.v-application,
+.v-application .text-h1,
+.v-application .text-h2,
+.v-application .text-h3,
+.v-application .text-h4,
+.v-application .text-h5,
+.v-application .text-h6,
+.v-application .text-subtitle-1,
+.v-application .text-subtitle-2,
+.v-application .text-body-1,
+.v-application .text-body-2,
+.v-application .text-button,
+.v-application .text-caption,
+.v-btn,
+.v-field,
+.swal2-popup,
+.driver-popover {
+  font-family: $fc-font !important;
+}
+
+.v-application {
+  background: var(--fc-page) !important;
+  color: var(--fc-text);
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* SweetAlert follows the theme */
+[data-theme="dark"] .swal2-popup {
+  background: var(--fc-surface);
+  color: var(--fc-text);
+}
+[data-theme="dark"] .swal2-title,
+[data-theme="dark"] .swal2-html-container {
+  color: var(--fc-text);
+}
+.swal2-styled.swal2-confirm {
+  background-color: var(--fc-accent) !important;
+  color: var(--fc-on-accent) !important;
+}

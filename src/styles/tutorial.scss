@@ -1,0 +1,50 @@
+// Theme for the first-visit tutorial (driver.js popover); colours follow the --fc-* tokens
+.driver-popover.fuel-tour {
+  max-width: 340px;
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: var(--fc-surface);
+  color: var(--fc-text);
+  border: 1px solid var(--fc-border);
+
+  .driver-popover-title {
+    font-size: 17px;
+    color: var(--fc-accent);
+  }
+
+  .driver-popover-description {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--fc-text2);
+  }
+
+  .driver-popover-progress-text,
+  .driver-popover-close-btn {
+    color: var(--fc-subtle);
+  }
+
+  .driver-popover-footer button {
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    text-shadow: none;
+  }
+
+  .driver-popover-next-btn {
+    background: var(--fc-accent);
+    border-color: var(--fc-accent);
+    color: var(--fc-on-accent);
+  }
+
+  .driver-popover-prev-btn {
+    background: var(--fc-surface);
+    border-color: var(--fc-border-strong);
+    color: var(--fc-text2);
+  }
+
+  // arrow takes the popover background
+  .driver-popover-arrow-side-top { border-top-color: var(--fc-surface); }
+  .driver-popover-arrow-side-bottom { border-bottom-color: var(--fc-surface); }
+  .driver-popover-arrow-side-left { border-left-color: var(--fc-surface); }
+  .driver-popover-arrow-side-right { border-right-color: var(--fc-surface); }
+}

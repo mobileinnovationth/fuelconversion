@@ -1,183 +1,462 @@
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted, nextTick } from "vue";
 import { useConvertStore } from "@/stores/convert";
+import { useTutorial } from "@/composables/useTutorial";
 import AlertComponent from "@/components/AlertComponent";
+import FileUploadCard from "@/components/FileUploadCard.vue";
 
 const store = useConvertStore();
+const { startIfFirstTime } = useTutorial();
+
+onMounted(async () => {
+  await nextTick();
+  startIfFirstTime();
+});
 
 const loading = ref(false);
 const master = ref(null);
 const fleet = ref(null);
 const vehicleField = ref("vehicleNumber");
 
-const isDisabled = computed(
-  () =>
-    !master.value ||
-    !fleet.value ||
-    fileRule(master.value) !== true ||
-    fileRule(fleet.value) !== true,
+// result of the last conversion: null | { kind: "success" | "error", text }
+const result = ref(null);
+
+const formats = [
+  {
+    value: "vehicleNumber",
+    title: "Vehicle Number",
+    desc: "ทะเบียนรถ เช่น 1กข 1234",
+    sample: "1กข 1234",
+  },
+  {
+    value: "vehicleCode",
+    title: "Vehicle Code",
+    desc: "รหัสรถภายในระบบ เช่น TRK-0012",
+    sample: "TRK-0012",
+  },
+];
+const selectedFormat = computed(() =>
+  formats.find((f) => f.value === vehicleField.value),
 );
 
-const fileRule = (value) => {
-  if (!value) return true;
+const isReady = computed(() => !!master.value && !!fleet.value);
 
-  const file = Array.isArray(value) ? value[0] : value;
+const buttonText = computed(() => {
+  if (loading.value) return "กำลังแปลง…";
+  if (result.value?.kind === "success") return "แปลงอีกครั้ง";
+  if (result.value?.kind === "error") return "ลองอีกครั้ง";
+  return "Convert";
+});
 
-  const isValid =
-    file.name.toLowerCase().endsWith(".xlsx") &&
-    file.type ===
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const hint = computed(() => {
+  if (loading.value) return { text: "กำลังประมวลผล กรุณารอสักครู่" };
+  if (result.value) return result.value;
+  if (!master.value && !fleet.value)
+    return { text: "อัปโหลด Master file และ Fuel Info เพื่อเริ่มแปลง" };
+  if (!master.value) return { text: "ยังขาด Master file" };
+  if (!fleet.value) return { text: "ยังขาด Fuel Info" };
+  return { text: "พร้อมแปลงแล้ว" };
+});
 
-  return isValid || "Please select a valid XLSX file.";
-};
+// picking a new file clears the previous result message
+const clearResult = () => (result.value = null);
 
 const submit = async () => {
+  if (!isReady.value || loading.value) return;
   loading.value = true;
+  result.value = null;
   try {
-    const result = await store.convert(
+    const fileName = await store.convert(
       master.value,
       fleet.value,
       vehicleField.value,
     );
-    console.log("Conversion result:", result);
-    loading.value = false;
-    AlertComponent.success(
-      "Success.",
-      "The files have been converted and downloaded.",
-    );
+    result.value = {
+      kind: "success",
+      text: `แปลงสำเร็จ — ดาวน์โหลด ${fileName} แล้ว`,
+    };
   } catch (error) {
-    loading.value = false;
     console.error("Error occurred while converting:", error);
-
-    AlertComponent.error(
+    const reason = error?.message || error || "Please try again later.";
+    result.value = {
+      kind: "error",
+      text: "แปลงไม่สำเร็จ กรุณาตรวจสอบไฟล์แล้วลองใหม่",
+    };
+    AlertComponent.warning(
       "An error occurred while converting the files.",
-      error.message || error,
+      reason,
     );
+  } finally {
+    loading.value = false;
   }
 };
 </script>
 
 <template>
-  <v-card class="container">
-    <h1>Fuel Conversion</h1>
-    <v-container class="main-conversion">
-      <v-row>
-        <v-col cols="2">Master file:</v-col>
-        <v-col cols="10">
-          <v-file-input
-            v-model="master"
-            label="File input"
-            variant="outlined"
-            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            :rules="[fileRule]"
-          ></v-file-input>
-          <div class="text-description">
-            ไฟล์ข้อมูลรถเป็นไฟล์ Excel
-            ใช้สำหรับการจับคู่ระหว่างหมายเลขบัตรและหมายเลขรถที่อยู่ในระบบ Fleet
-            Expert Professional
-            <span class="highlight">Accept: .xlsx only</span>
-          </div>
-          <div class="text-file-example">
-            ตัวอย่างไฟล์ Master file:
-            <a href="docs/Master_file_example.xlsx" target="_blank"
-              >Master file example</a
-            >
-          </div>
-        </v-col>
+  <div class="page">
+    <div class="intro">
+      <h1>แปลงไฟล์ข้อมูลน้ำมัน</h1>
+      <p>
+        อัปโหลดไฟล์ 2 ไฟล์ เลือกรูปแบบผลลัพธ์ แล้วกด Convert
+        เพื่อรับไฟล์ที่พร้อมนำเข้า Fleet Expert Pro
+      </p>
+    </div>
 
-        <v-col cols="2">Fuel Info:</v-col>
-        <v-col cols="10">
-          <v-file-input
-            v-model="fleet"
-            label="File input"
-            variant="outlined"
-            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            :rules="[fileRule]"
-          ></v-file-input>
-          <div class="text-description">
-            ไฟล์ที่ได้รับจากบริษัท
-            เพื่อเป็นไฟล์ต้นฉบับสำหรับแปลงข้อมูลให้เป็นรูปแบบของโปรแกรม Fleet
-            Expert Pro
-            <span class="highlight">Accept: .xlsx only</span>
-          </div>
-          <div class="text-file-example">
-            ตัวอย่างไฟล์ Fuel Info:
-            <a href="docs/Fuel_Info_example.xlsx" target="_blank"
-              >Fuel Info example</a
-            >
-          </div>
-        </v-col>
+    <!-- Step 1 -->
+    <FileUploadCard
+      id="tour-master"
+      v-model="master"
+      :step="1"
+      title="Master file"
+      description="ไฟล์ข้อมูลรถ ใช้จับคู่หมายเลขบัตรกับหมายเลขรถในระบบ Fleet Expert Professional"
+      sample-href="docs/Master_file_example.xlsx"
+      input-id="masterInput"
+      @update:model-value="clearResult"
+    />
 
-        <!------------------>
-        <!----- Format ----->
-        <!------------------>
-        <v-col cols="2">Format output:</v-col>
-        <v-col cols="10">
-          <v-btn-toggle
+    <!-- Step 2 -->
+    <FileUploadCard
+      id="tour-fuel"
+      v-model="fleet"
+      :step="2"
+      title="Fuel Info"
+      description="ไฟล์ที่ได้รับจากบริษัทน้ำมัน ใช้เป็นต้นฉบับสำหรับแปลงข้อมูล"
+      sample-href="docs/Fuel_Info_example.xlsx"
+      input-id="fuelInput"
+      @update:model-value="clearResult"
+    />
+
+    <!-- Step 3 -->
+    <section id="tour-format" class="card">
+      <div class="step-title">
+        <span class="step-num">3</span>
+        <div>
+          <h2>รูปแบบผลลัพธ์</h2>
+          <p>เลือกว่าจะระบุรถในไฟล์ผลลัพธ์ด้วยอะไร</p>
+        </div>
+      </div>
+
+      <fieldset class="options">
+        <legend class="sr-only">รูปแบบผลลัพธ์</legend>
+        <label v-for="f in formats" :key="f.value" class="option">
+          <input
             v-model="vehicleField"
-            color="secondary"
-            mandatory
-            variant="outlined"
-          >
-            <v-btn value="vehicleNumber"> Vehicle Number </v-btn>
-
-            <v-btn value="vehicleCode"> Vehicle Code </v-btn>
-          </v-btn-toggle>
-
-          <div class="text-description">
-            Output format:
-            <strong
-              >Date, Vehicle Number/Vehicle Code, Type, Company Kind,
-              Amount</strong
-            >
-          </div>
-
-          <div class="text-file-example">
-            ตัวอย่างไฟล์ที่ได้จากการแปลงข้อมูลจะมีรูปแบบดังนี้
-            <a href="docs/Converted_file_example.csv" target="_blank"
-              >Converted file example</a
-            >
-          </div>
-        </v-col>
-        <v-col cols="12">
-          <v-btn
-            text="Convert"
-            variant="tonal"
-            color="primary"
-            :loading="loading"
-            block
-            :disabled="isDisabled"
-            @click="submit"
+            type="radio"
+            name="format"
+            :value="f.value"
+            @change="clearResult"
           />
-        </v-col>
-      </v-row>
-    </v-container>
-  </v-card>
+          <span class="radio" aria-hidden="true"></span>
+          <span class="option-text">
+            <span class="option-title">{{ f.title }}</span>
+            <span class="option-desc">{{ f.desc }}</span>
+          </span>
+        </label>
+      </fieldset>
+
+      <div class="preview">
+        <div class="preview-head">
+          <span>ตัวอย่างคอลัมน์ในไฟล์ผลลัพธ์ (.csv)</span>
+          <a href="docs/Converted_file_example.csv" target="_blank">
+            ดูไฟล์ตัวอย่าง
+          </a>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th class="accent">{{ selectedFormat.title }}</th>
+                <th>Type</th>
+                <th>Company Kind</th>
+                <th class="num">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>2026-06-01 00:34:38</td>
+                <td>{{ selectedFormat.sample }}</td>
+                <td>1</td>
+                <td>11</td>
+                <td class="num">000002349</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button
+        id="tour-convert"
+        type="button"
+        class="btn-primary"
+        :class="{ 'is-loading': loading }"
+        :disabled="!isReady || loading"
+        @click="submit"
+      >
+        <v-progress-circular
+          v-if="loading"
+          indeterminate
+          size="18"
+          width="2"
+        />
+        <v-icon v-else icon="mdi-swap-horizontal" size="20" />
+        <span>{{ buttonText }}</span>
+      </button>
+      <p
+        class="hint"
+        :class="{
+          'is-success': hint.kind === 'success',
+          'is-error': hint.kind === 'error',
+        }"
+        aria-live="polite"
+      >
+        {{ hint.text }}
+      </p>
+    </div>
+  </div>
 </template>
 
 <style lang="scss" scoped>
-.container {
-  height: 100%;
-  padding: 24px;
-  margin: 0 32px;
+.page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 40px 20px 64px;
   display: flex;
   flex-direction: column;
+  gap: 24px;
+  color: var(--fc-text);
+}
+.intro {
+  h1 {
+    margin: 0 0 6px;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  p {
+    margin: 0;
+    font-size: 15px;
+    color: var(--fc-muted);
+    line-height: 1.6;
+  }
+}
+
+.card {
+  background: var(--fc-surface);
+  border: 1px solid var(--fc-border);
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.step-title {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+
+  h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  p {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: var(--fc-muted);
+    line-height: 1.55;
+  }
+}
+.step-num {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: flex;
   align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 14px;
+  background: var(--fc-accent-soft);
+  color: var(--fc-accent);
 }
-.text-description {
-  color: #666666;
-  font-size: 12px;
-  font-weight: 400;
+
+/* ===== Format options ===== */
+.options {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
 }
-.text-file-example {
-  color: #1e88e5;
-  font-size: 12px;
-  font-weight: 500;
+.option {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--fc-border-strong);
+  background: var(--fc-surface);
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    opacity: 0;
+  }
 }
-.highlight {
-  color: #e53935;
-  background-color: #fffb04;
+.radio {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 2px solid var(--fc-radio-off);
+}
+.option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.option-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.option-desc {
+  font-size: 13px;
+  color: var(--fc-muted);
+}
+.option:has(input:checked) {
+  border: 2px solid var(--fc-accent);
+  padding: 15px;
+  background: var(--fc-accent-tint);
+}
+.option:has(input:checked) .radio {
+  border: 5px solid var(--fc-accent);
+}
+.option:has(input:focus-visible) {
+  outline: 2px solid var(--fc-accent);
+  outline-offset: 2px;
+}
+
+/* ===== Preview table ===== */
+.preview {
+  border: 1px solid var(--fc-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.preview-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
   font-size: 12px;
-  font-weight: 500;
+  color: var(--fc-muted);
+  background: var(--fc-thead);
+  border-bottom: 1px solid var(--fc-border);
+
+  a {
+    text-decoration: none;
+    font-weight: 500;
+    color: var(--fc-accent);
+
+    &:hover {
+      color: var(--fc-accent-hover);
+    }
+  }
+}
+.table-scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+th {
+  text-align: left;
+  padding: 8px 12px;
+  font-weight: 600;
+  color: var(--fc-text2);
+}
+th.accent {
+  color: var(--fc-accent);
+}
+td {
+  padding: 8px 12px;
+  color: var(--fc-muted);
+  border-top: 1px solid var(--fc-border);
+}
+.num {
+  text-align: right;
+}
+
+/* ===== Convert ===== */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.btn-primary {
+  height: 52px;
+  border: 0;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  background: var(--fc-accent);
+  color: var(--fc-on-accent);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--fc-accent-hover);
+  }
+  &:disabled {
+    background: var(--fc-chip);
+    color: var(--fc-subtle);
+    cursor: not-allowed;
+  }
+  &.is-loading {
+    background: var(--fc-accent);
+    color: var(--fc-on-accent);
+    opacity: 0.8;
+    cursor: progress;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 2px;
+  }
+}
+.hint {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--fc-muted);
+
+  &.is-success {
+    color: var(--fc-ok);
+  }
+  &.is-error {
+    color: var(--fc-danger);
+  }
+}
+
+@media (max-width: 560px) {
+  .page {
+    padding-top: 24px;
+  }
+  .intro h1 {
+    font-size: 24px;
+  }
+  .card {
+    padding: 18px;
+  }
 }
 </style>

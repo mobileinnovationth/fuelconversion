@@ -1,10 +1,21 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th" data-theme="light">
   <head>
     <meta charset="UTF-8">
     <link rel="icon" href="/favicon.ico">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fuel Conversion</title>
+    <script>
+      // Apply saved / system theme before paint to avoid a flash
+      (function () {
+        try {
+          var t = localStorage.getItem("fc-theme");
+          if (t !== "light" && t !== "dark")
+            t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>
