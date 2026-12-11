@@ -18,5 +18,11 @@ export default {
       name: "Profile",
       component: () => import("@/pages/ProfilePage.vue"),
     },
+    {
+      path: "admin/users",
+      name: "UserManagement",
+      component: () => import("@/pages/UserManagementPage.vue"),
+      meta: { requiresSuperAdmin: true },
+    },
   ],
 };

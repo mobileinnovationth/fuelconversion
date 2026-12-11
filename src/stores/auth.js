@@ -24,6 +24,11 @@ export const useAuthStore = defineStore("auth", {
     // access_token: JSON.parse(localStorage.getItem("ACCESS_TOKEN") || "null"),
     returnUrl: null,
   }),
+  getters: {
+    // Only the SUPERADMIN account can manage users
+    isSuperAdmin: (state) =>
+      state.user?.username?.toUpperCase() === "SUPERADMIN",
+  },
   actions: {
     async login(username, password, remember = true) {
       const { data } = await fetchWrapper.post(`${baseUrl}/login`, {

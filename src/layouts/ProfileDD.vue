@@ -9,6 +9,10 @@ export default {
 
     const listItem = [
       { title: "ข้อมูลส่วนตัว", action: "profile", icon: "mdi-account-circle-outline" },
+      // Only SUPERADMIN sees the user management page
+      ...(authStore.isSuperAdmin
+        ? [{ title: "จัดการผู้ใช้", action: "users", icon: "mdi-account-group-outline" }]
+        : []),
       { title: "logout", action: "logout", icon: "mdi-logout" },
     ];
 
@@ -24,6 +28,9 @@ export default {
       } else if (action === "profile") {
         this.$emit("navigate");
         router.push("/profile");
+      } else if (action === "users") {
+        this.$emit("navigate");
+        router.push("/admin/users");
       } else if (action === "edit-profile") {
         router.replace("/edit-profile");
       } else if (action === "change-pwd") {
