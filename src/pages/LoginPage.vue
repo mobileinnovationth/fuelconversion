@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, computed } from "vue";
+import { ref, reactive, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { useAppTheme } from "@/composables/useAppTheme";
@@ -7,6 +7,15 @@ import Swal from "sweetalert2";
 
 const router = useRouter();
 const authStore = useAuthStore();
+
+// Empty database (first run): go create the SUPER_ADMIN account instead
+onMounted(async () => {
+  try {
+    if (await authStore.needsSetup()) router.replace("/auth/setup");
+  } catch {
+    // API unreachable: stay here, signing in will show the error
+  }
+});
 const { isDark, toggle: toggleTheme } = useAppTheme();
 
 const form = reactive({ username: "", password: "", remember: false });
@@ -132,7 +141,9 @@ const contactAdmin = (title) =>
                 @input="clearError"
               />
             </div>
-            <span v-if="userErr" class="field-error">กรุณากรอกชื่อผู้ใช้หรืออีเมล</span>
+            <span v-if="userErr" class="field-error"
+              >กรุณากรอกชื่อผู้ใช้หรืออีเมล</span
+            >
           </div>
 
           <!-- Password -->
@@ -168,7 +179,9 @@ const contactAdmin = (title) =>
                 @click="showPassword = !showPassword"
               >
                 <v-icon
-                  :icon="showPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
+                  :icon="
+                    showPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline'
+                  "
                   size="18"
                 />
               </button>
@@ -399,7 +412,9 @@ const contactAdmin = (title) =>
   border-radius: 10px;
   border: 1px solid var(--fc-border-strong);
   background: var(--fc-surface);
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 
   &--with-btn {
     padding-right: 4px;

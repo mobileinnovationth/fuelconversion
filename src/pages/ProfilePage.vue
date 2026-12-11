@@ -1,5 +1,8 @@
 <script setup>
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import ChangePasswordDialog from "@/components/ChangePasswordDialog.vue";
+import ChangeUsernameDialog from "@/components/ChangeUsernameDialog.vue";
 import { useAuthStore } from "@/stores/auth";
 import { useAppTheme } from "@/composables/useAppTheme";
 import { useTutorial } from "@/composables/useTutorial";
@@ -7,6 +10,21 @@ import { useTutorial } from "@/composables/useTutorial";
 const authStore = useAuthStore();
 const { isDark, toggle: toggleTheme } = useAppTheme();
 const { startFromHome } = useTutorial();
+
+// /profile?change-password opens the dialog (from the settings menu)
+const route = useRoute();
+const router = useRouter();
+const passwordDialog = ref(false);
+const usernameDialog = ref(false);
+watch(
+  () => route.query["change-password"],
+  (flag) => {
+    if (flag === undefined) return;
+    passwordDialog.value = true;
+    router.replace({ query: {} });
+  },
+  { immediate: true },
+);
 
 const username = computed(() => authStore.user?.username || "-");
 const company = computed(() => authStore.user?.company_name || "-");
@@ -54,6 +72,44 @@ const accountRows = computed(() => [
       <p class="note">หากข้อมูลไม่ถูกต้อง กรุณาติดต่อผู้ดูแลระบบ</p>
     </section>
 
+    <!-- Security -->
+    <section class="card">
+      <h2>การเข้าสู่ระบบ</h2>
+      <div class="rows">
+        <div class="row">
+          <div class="row-label">
+            <v-icon icon="mdi-account-edit-outline" size="20" />
+            <div>
+              <div>ชื่อผู้ใช้</div>
+              <div class="row-sub">
+                {{ authStore.isSuperAdmin ? "บัญชีผู้ดูแลระบบเปลี่ยนชื่อไม่ได้" : "ชื่อที่ใช้เข้าสู่ระบบ" }}
+              </div>
+            </div>
+          </div>
+          <button
+            v-if="!authStore.isSuperAdmin"
+            type="button"
+            class="btn-secondary"
+            @click="usernameDialog = true"
+          >
+            เปลี่ยนชื่อผู้ใช้
+          </button>
+        </div>
+        <div class="row">
+          <div class="row-label">
+            <v-icon icon="mdi-lock-outline" size="20" />
+            <div>
+              <div>รหัสผ่าน</div>
+              <div class="row-sub">เปลี่ยนรหัสผ่านที่ใช้เข้าสู่ระบบ</div>
+            </div>
+          </div>
+          <button type="button" class="btn-secondary" @click="passwordDialog = true">
+            เปลี่ยนรหัสผ่าน
+          </button>
+        </div>
+      </div>
+    </section>
+
     <!-- Preferences -->
     <section class="card">
       <h2>การตั้งค่า</h2>
@@ -89,6 +145,9 @@ const accountRows = computed(() => [
       <v-icon icon="mdi-logout" size="20" />
       ออกจากระบบ
     </button>
+
+    <ChangePasswordDialog v-model="passwordDialog" />
+    <ChangeUsernameDialog v-model="usernameDialog" />
   </div>
 </template>
 

@@ -16,9 +16,18 @@ const router = createRouter({
 });
 
 router.beforeEach(async (to, from, next) => {
-  const publicPages = ["/auth/login"];
+  const publicPages = ["/auth/login", "/auth/setup"];
   const authRequired = !publicPages.includes(to.path);
   const auth = useAuthStore();
+
+  // Admin pages: other signed-in users go back to the home page
+  if (
+    auth.user &&
+    to.matched.some((record) => record.meta.requiresSuperAdmin) &&
+    !auth.isSuperAdmin
+  ) {
+    return next("/");
+  }
 
   if (to.matched.some((record) => record.meta.requiresAuth)) {
     if (authRequired && !auth.user) {
