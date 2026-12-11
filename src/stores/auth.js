@@ -66,9 +66,17 @@ export const useAuthStore = defineStore("auth", {
     // Saves a login response ({ isMatch, user, access_token })
     startSession(data, remember) {
       // Never sign in unless the API confirmed the password and issued a token
-      if (!data?.isMatch || !data?.user || !data?.access_token) {
+      if (!data?.isMatch || !data?.user) {
         const error = new Error("Invalid username or password");
         error.status = 401;
+        throw error;
+      }
+      // Password was right but the API sent no token: a server problem, not the user's
+      if (!data.access_token) {
+        const error = new Error(
+          "เซิร์ฟเวอร์ไม่ได้ส่ง access token กลับมา กรุณาติดต่อผู้ดูแลระบบ"
+        );
+        error.status = 500;
         throw error;
       }
       const { user, access_token } = data;
