@@ -127,16 +127,5 @@ export const useAuthStore = defineStore("auth", {
       // Give Vue router a moment to finish before reload (optional delay)
       setTimeout(() => location.reload(), 100);
     },
-
-    async refresh() {
-      try {
-        const { data } = await fetchWrapper.post(`${baseUrl}/refresh`);
-        this.access_token = data.access_token;
-        localStorage.setItem("ACCESS_TOKEN", JSON.stringify(data.access_token));
-      } catch (error) {
-        console.error("Failed to refresh token:", error);
-        this.logout(); // Optionally auto-logout on failure
-      }
-    },
   },
 });
