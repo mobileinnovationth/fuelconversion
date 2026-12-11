@@ -6,6 +6,7 @@ import { useUsersStore } from "@/stores/users";
 import { useRoute } from "vue-router";
 import AdminTabs from "@/components/AdminTabs.vue";
 import { isSuperAdminName } from "@/utils/superAdmin";
+import { randomPassword } from "@/utils/password";
 
 const authStore = useAuthStore();
 const usersStore = useUsersStore();
@@ -83,13 +84,6 @@ const fieldErrors = computed(() => {
   return e;
 });
 const shownErrors = computed(() => (submitted.value ? fieldErrors.value : {}));
-
-// 10 characters without look-alikes (0/O, 1/l/I)
-const randomPassword = () => {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-  const bytes = crypto.getRandomValues(new Uint32Array(10));
-  return Array.from(bytes, (n) => chars[n % chars.length]).join("");
-};
 
 // Copies to the clipboard; onFail runs when the browser blocks it (e.g. plain http)
 const copyText = async (text, onFail) => {

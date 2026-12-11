@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, computed } from "vue";
+import { ref, reactive, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { useAppTheme } from "@/composables/useAppTheme";
@@ -7,6 +7,15 @@ import Swal from "sweetalert2";
 
 const router = useRouter();
 const authStore = useAuthStore();
+
+// Empty database (first run): go create the SUPER_ADMIN account instead
+onMounted(async () => {
+  try {
+    if (await authStore.needsSetup()) router.replace("/auth/setup");
+  } catch {
+    // API unreachable: stay here, signing in will show the error
+  }
+});
 const { isDark, toggle: toggleTheme } = useAppTheme();
 
 const form = reactive({ username: "", password: "", remember: false });

@@ -59,6 +59,12 @@ export const useAuthStore = defineStore("auth", {
         password,
         remember,
       });
+      this.startSession(data, remember);
+      router.push("/");
+    },
+
+    // Saves a login response ({ isMatch, user, access_token })
+    startSession(data, remember) {
       // Never sign in unless the API confirmed the password and issued a token
       if (!data?.isMatch || !data?.user || !data?.access_token) {
         const error = new Error("Invalid username or password");
@@ -72,8 +78,21 @@ export const useAuthStore = defineStore("auth", {
       const storage = remember ? localStorage : sessionStorage;
       storage.setItem("USER", JSON.stringify(user));
       storage.setItem("ACCESS_TOKEN", JSON.stringify(access_token));
+    },
 
-      router.push("/");
+    // First run: true while the database has no users yet
+    async needsSetup() {
+      const { data } = await fetchWrapper.get(`${import.meta.env.VITE_API_URL}/setup/status`);
+      return data?.needsSetup === true;
+    },
+
+    // Creates the first company + SUPER_ADMIN, then signs in as SUPER_ADMIN
+    async completeSetup({ companyName, password }) {
+      const { data } = await fetchWrapper.post(`${import.meta.env.VITE_API_URL}/setup`, {
+        company_name: companyName,
+        password,
+      });
+      this.startSession(data, false);
     },
 
     // Rename yourself. The API returns a new token (the old one has the old
