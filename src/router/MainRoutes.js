@@ -30,5 +30,11 @@ export default {
       component: () => import("@/pages/CompanyManagementPage.vue"),
       meta: { requiresSuperAdmin: true },
     },
+    {
+      path: "admin/system",
+      name: "SystemStatus",
+      component: () => import("@/pages/SystemStatusPage.vue"),
+      meta: { requiresSuperAdmin: true },
+    },
   ],
 };

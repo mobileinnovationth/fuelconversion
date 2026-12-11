@@ -3,6 +3,7 @@
 const tabs = [
   { to: "/admin/users", label: "ผู้ใช้", icon: "mdi-account-group-outline" },
   { to: "/admin/companies", label: "บริษัท", icon: "mdi-domain" },
+  { to: "/admin/system", label: "สถานะระบบ", icon: "mdi-heart-pulse" },
 ];
 </script>
 

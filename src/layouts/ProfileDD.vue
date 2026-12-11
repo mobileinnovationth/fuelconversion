@@ -15,6 +15,7 @@ export default {
         ? [
             { title: "จัดการผู้ใช้", action: "users", icon: "mdi-account-group-outline" },
             { title: "จัดการบริษัท", action: "companies", icon: "mdi-domain" },
+            { title: "สถานะระบบ", action: "system", icon: "mdi-heart-pulse" },
           ]
         : []),
       { title: "logout", action: "logout", icon: "mdi-logout" },
@@ -38,6 +39,9 @@ export default {
       } else if (action === "companies") {
         this.$emit("navigate");
         router.push("/admin/companies");
+      } else if (action === "system") {
+        this.$emit("navigate");
+        router.push("/admin/system");
       } else if (action === "edit-profile") {
         router.replace("/edit-profile");
       } else if (action === "change-pwd") {
