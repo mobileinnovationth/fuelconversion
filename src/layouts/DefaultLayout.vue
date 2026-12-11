@@ -64,8 +64,11 @@
       </div>
     </v-app-bar>
 
-    <v-main>
-      <router-view />
+    <v-main class="main">
+      <div class="main-content">
+        <router-view />
+      </div>
+      <AppFooter />
     </v-main>
   </v-app>
 </template>
@@ -73,6 +76,7 @@
 <script setup>
 import { ref } from "vue";
 import ProfileDD from "./ProfileDD.vue";
+import AppFooter from "@/components/AppFooter.vue";
 import { useTutorial } from "@/composables/useTutorial";
 import { useAppTheme } from "@/composables/useAppTheme";
 
@@ -82,6 +86,19 @@ const menuOpen = ref(false);
 </script>
 
 <style lang="scss" scoped>
+// footer sits at the bottom even when the page is short
+.main {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.main-content {
+  flex: 1;
+}
+.app-footer {
+  border-top: 1px solid var(--fc-border);
+}
+
 .topbar {
   background: var(--fc-surface) !important;
   border-bottom: 1px solid var(--fc-border);

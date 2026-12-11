@@ -1,8 +1,25 @@
 import { fileURLToPath, URL } from "node:url";
+import { readFileSync } from "node:fs";
+import { execSync } from "node:child_process";
 import Vue from "@vitejs/plugin-vue";
 import Fonts from "unplugin-fonts/vite";
 import { defineConfig } from "vite";
 import Vuetify, { transformAssetUrls } from "vite-plugin-vuetify";
+
+// Version info shown in the footer — fixed at build time
+const pkg = JSON.parse(
+  readFileSync(new URL("package.json", import.meta.url), "utf8"),
+);
+const gitCommit = (() => {
+  try {
+    return execSync("git rev-parse --short HEAD", { stdio: ["ignore", "pipe", "ignore"] })
+      .toString()
+      .trim();
+  } catch {
+    return ""; // not a git checkout — footer just omits the commit
+  }
+})();
+const buildDate = new Date().toISOString().slice(0, 10);
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -29,7 +46,12 @@ export default defineConfig({
       },
     }),
   ],
-  define: { "process.env": {} },
+  define: {
+    "process.env": {},
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_COMMIT__: JSON.stringify(gitCommit),
+    __APP_BUILD_DATE__: JSON.stringify(buildDate),
+  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("src", import.meta.url)),
