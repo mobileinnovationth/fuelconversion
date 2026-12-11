@@ -3,7 +3,7 @@ import { ref, reactive, computed } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { useAppTheme } from "@/composables/useAppTheme";
-import AlertComponent from "@/components/AlertComponent";
+import Swal from "sweetalert2";
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -46,8 +46,19 @@ const handleLogin = async () => {
   }
 };
 
+// Who to contact for a password reset or a new account
+const ADMIN = {
+  team: "IT Development",
+  email: "mathuladak@mobileinnovation.co.th",
+};
+
 const contactAdmin = (title) =>
-  AlertComponent.info(title, "กรุณาติดต่อผู้ดูแลระบบ");
+  Swal.fire({
+    icon: "info",
+    title,
+    html: `กรุณาติดต่อผู้ดูแลระบบ<br><b>${ADMIN.team}</b><br><a href="mailto:${ADMIN.email}">${ADMIN.email}</a>`,
+    confirmButtonText: "OK",
+  });
 </script>
 
 <template>
@@ -99,7 +110,6 @@ const contactAdmin = (title) =>
         <form class="form" novalidate @submit.prevent="handleLogin">
           <div>
             <h1>เข้าสู่ระบบ</h1>
-            <p class="lead">ใช้บัญชีเดียวกับ Fleet Expert Professional</p>
           </div>
 
           <div v-if="loginError" class="alert" role="alert">
