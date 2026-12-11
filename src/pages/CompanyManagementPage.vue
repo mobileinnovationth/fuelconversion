@@ -229,7 +229,7 @@ const deleteCompany = async (company) => {
                   </template>
                 </v-tooltip>
                 <v-tooltip
-                  :text="usersStore.hasSuperAdmin(c.company_code) ? 'ลบไม่ได้ — มีบัญชี SUPERADMIN' : 'ลบบริษัท'"
+                  :text="usersStore.hasSuperAdmin(c.company_code) ? 'ลบไม่ได้ — มีบัญชี SUPER_ADMIN' : 'ลบบริษัท'"
                   location="left"
                 >
                   <template #activator="{ props }">

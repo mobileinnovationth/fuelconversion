@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import ChangePasswordDialog from "@/components/ChangePasswordDialog.vue";
+import ChangeUsernameDialog from "@/components/ChangeUsernameDialog.vue";
 import { useAuthStore } from "@/stores/auth";
 import { useAppTheme } from "@/composables/useAppTheme";
 import { useTutorial } from "@/composables/useTutorial";
@@ -14,6 +15,7 @@ const { startFromHome } = useTutorial();
 const route = useRoute();
 const router = useRouter();
 const passwordDialog = ref(false);
+const usernameDialog = ref(false);
 watch(
   () => route.query["change-password"],
   (flag) => {
@@ -72,8 +74,27 @@ const accountRows = computed(() => [
 
     <!-- Security -->
     <section class="card">
-      <h2>ความปลอดภัย</h2>
+      <h2>การเข้าสู่ระบบ</h2>
       <div class="rows">
+        <div class="row">
+          <div class="row-label">
+            <v-icon icon="mdi-account-edit-outline" size="20" />
+            <div>
+              <div>ชื่อผู้ใช้</div>
+              <div class="row-sub">
+                {{ authStore.isSuperAdmin ? "บัญชีผู้ดูแลระบบเปลี่ยนชื่อไม่ได้" : "ชื่อที่ใช้เข้าสู่ระบบ" }}
+              </div>
+            </div>
+          </div>
+          <button
+            v-if="!authStore.isSuperAdmin"
+            type="button"
+            class="btn-secondary"
+            @click="usernameDialog = true"
+          >
+            เปลี่ยนชื่อผู้ใช้
+          </button>
+        </div>
         <div class="row">
           <div class="row-label">
             <v-icon icon="mdi-lock-outline" size="20" />
@@ -126,6 +147,7 @@ const accountRows = computed(() => [
     </button>
 
     <ChangePasswordDialog v-model="passwordDialog" />
+    <ChangeUsernameDialog v-model="usernameDialog" />
   </div>
 </template>
 

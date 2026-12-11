@@ -5,6 +5,7 @@ import { useAuthStore } from "@/stores/auth";
 import { useUsersStore } from "@/stores/users";
 import { useRoute } from "vue-router";
 import AdminTabs from "@/components/AdminTabs.vue";
+import { isSuperAdminName } from "@/utils/superAdmin";
 
 const authStore = useAuthStore();
 const usersStore = useUsersStore();
@@ -28,7 +29,7 @@ const load = async () => {
 };
 onMounted(load);
 
-const isSuper = (username) => username?.toUpperCase() === "SUPERADMIN";
+const isSuper = isSuperAdminName;
 const isMe = (username) =>
   username?.toLowerCase() === authStore.user?.username?.toLowerCase();
 
@@ -209,6 +210,61 @@ const submitReset = async () => {
   }
 };
 
+/* ---------- Rename user ---------- */
+const renameDialog = ref(false);
+const renameTarget = ref(null);
+const newUsername = ref("");
+const renameSubmitted = ref(false);
+const renaming = ref(false);
+const renameError = ref("");
+
+const renameFieldError = computed(() => {
+  if (!renameSubmitted.value) return "";
+  const name = newUsername.value.trim();
+  if (!name) return "กรุณากรอกชื่อผู้ใช้ใหม่";
+  if (!/^[a-zA-Z0-9_]+$/.test(name)) return "ใช้ได้เฉพาะตัวอักษรภาษาอังกฤษ ตัวเลข และ _";
+  if (name.length < 3 || name.length > 30) return "ชื่อผู้ใช้ต้องยาว 3–30 ตัวอักษร";
+  if (isSuper(name)) return "ใช้ชื่อนี้ไม่ได้";
+  if (name === renameTarget.value?.username) return "ชื่อใหม่ต้องไม่ซ้ำกับชื่อเดิม";
+  const taken = usersStore.users.some(
+    (u) => u.id !== renameTarget.value?.id && u.username.toLowerCase() === name.toLowerCase(),
+  );
+  return taken ? "ชื่อผู้ใช้นี้มีอยู่แล้ว" : "";
+});
+
+const openRename = (user) => {
+  renameTarget.value = user;
+  newUsername.value = user.username;
+  renameSubmitted.value = false;
+  renameError.value = "";
+  renameDialog.value = true;
+};
+
+const submitRename = async () => {
+  renameSubmitted.value = true;
+  renameError.value = "";
+  if (renameFieldError.value) return;
+
+  renaming.value = true;
+  const oldName = renameTarget.value.username;
+  const name = newUsername.value.trim();
+  try {
+    await usersStore.renameUser(renameTarget.value.id, name);
+    renameDialog.value = false;
+    Swal.fire({
+      icon: "success",
+      title: "เปลี่ยนชื่อผู้ใช้แล้ว",
+      html: `<b>${oldName}</b> → <b>${name}</b><br>ผู้ใช้ต้องเข้าสู่ระบบใหม่ด้วยชื่อนี้`,
+      confirmButtonText: "OK",
+    });
+  } catch (error) {
+    renameError.value =
+      error.status === 409 ? "ชื่อผู้ใช้นี้มีอยู่แล้ว" : error.message || "เปลี่ยนชื่อไม่สำเร็จ";
+  } finally {
+    renaming.value = false;
+  }
+};
+
 /* ---------- Delete user ---------- */
 const deleteUser = async (user) => {
   const { isConfirmed } = await Swal.fire({
@@ -329,6 +385,24 @@ const deleteUser = async (user) => {
               </td>
               <td class="nowrap">{{ formatDate(u.created_at) }}</td>
               <td class="col-action">
+                <v-tooltip
+                  :text="isSuper(u.username) ? 'เปลี่ยนชื่อบัญชีนี้ไม่ได้' : 'เปลี่ยนชื่อผู้ใช้'"
+                  location="left"
+                >
+                  <template #activator="{ props }">
+                    <span v-bind="props">
+                      <button
+                        type="button"
+                        class="icon-btn"
+                        :aria-label="`เปลี่ยนชื่อผู้ใช้ ${u.username}`"
+                        :disabled="isSuper(u.username)"
+                        @click="openRename(u)"
+                      >
+                        <v-icon icon="mdi-pencil-outline" size="20" />
+                      </button>
+                    </span>
+                  </template>
+                </v-tooltip>
                 <v-tooltip text="รีเซ็ตรหัสผ่าน" location="left">
                   <template #activator="{ props }">
                     <button
@@ -460,6 +534,47 @@ const deleteUser = async (user) => {
       </form>
     </v-dialog>
 
+    <!-- Rename user -->
+    <v-dialog v-model="renameDialog" max-width="460" :persistent="renaming">
+      <form class="dialog" novalidate @submit.prevent="submitRename">
+        <div class="dialog-head">
+          <h2>เปลี่ยนชื่อผู้ใช้</h2>
+          <button type="button" class="icon-btn" aria-label="ปิด" :disabled="renaming" @click="renameDialog = false">
+            <v-icon icon="mdi-close" size="20" />
+          </button>
+        </div>
+        <p class="dialog-lead">
+          ชื่อปัจจุบัน <b>{{ renameTarget?.username }}</b> — ผู้ใช้จะต้องเข้าสู่ระบบใหม่ด้วยชื่อใหม่
+        </p>
+
+        <div v-if="renameError" class="alert" role="alert">
+          <v-icon icon="mdi-alert-circle-outline" size="20" />
+          <div>{{ renameError }}</div>
+        </div>
+
+        <div class="field">
+          <label for="rename-username">ชื่อผู้ใช้ใหม่</label>
+          <input
+            id="rename-username"
+            v-model="newUsername"
+            type="text"
+            autocomplete="off"
+            :class="{ invalid: renameFieldError }"
+          />
+          <div v-if="renameFieldError" class="field-error">{{ renameFieldError }}</div>
+          <div v-else class="field-hint">ภาษาอังกฤษ ตัวเลข หรือ _ ยาว 3–30 ตัวอักษร</div>
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn-secondary" :disabled="renaming" @click="renameDialog = false">ยกเลิก</button>
+          <button type="submit" class="btn-primary" :disabled="renaming">
+            <v-progress-circular v-if="renaming" indeterminate size="18" width="2" />
+            {{ renaming ? "กำลังบันทึก…" : "บันทึก" }}
+          </button>
+        </div>
+      </form>
+    </v-dialog>
+
     <!-- Reset password -->
     <v-dialog v-model="resetDialog" max-width="460" :persistent="resetting">
       <form class="dialog" novalidate @submit.prevent="submitReset">
@@ -578,7 +693,7 @@ const deleteUser = async (user) => {
 @use "@/styles/admin";
 
 .col-action {
-  width: 96px;
+  width: 136px;
 }
 
 @media (max-width: 560px) {
@@ -589,7 +704,7 @@ const deleteUser = async (user) => {
     display: none;
   }
   .col-action {
-    width: 84px;
+    width: 120px;
   }
 }
 </style>

@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { fetchWrapper } from "@/utils/helpers/fetch-wrapper";
+import { isSuperAdminName } from "@/utils/superAdmin";
 
 const usersUrl = `${import.meta.env.VITE_API_URL}/users`;
 const companiesUrl = `${import.meta.env.VITE_API_URL}/companies`;
@@ -27,7 +28,7 @@ export const useUsersStore = defineStore("users", {
       state.users.filter((u) => u.company_code === code).length,
     hasSuperAdmin: (state) => (code) =>
       state.users.some(
-        (u) => u.company_code === code && u.username?.toUpperCase() === "SUPERADMIN",
+        (u) => u.company_code === code && isSuperAdminName(u.username),
       ),
   },
 
@@ -47,12 +48,18 @@ export const useUsersStore = defineStore("users", {
       await this.fetchAll();
     },
 
-    // adminPassword = the SUPERADMIN's own password, checked by the API
+    // adminPassword = the SUPER_ADMIN's own password, checked by the API
     async resetPassword(id, newPassword, adminPassword) {
       await fetchWrapper.put(`${usersUrl}/${id}/password`, {
         new_password: newPassword,
         admin_password: adminPassword,
       });
+    },
+
+    async renameUser(id, username) {
+      await fetchWrapper.put(`${usersUrl}/${id}/username`, { username });
+      const user = this.users.find((u) => u.id === id);
+      if (user) user.username = username;
     },
 
     async deleteUser(id) {

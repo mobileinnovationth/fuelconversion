@@ -1,6 +1,7 @@
 import router from "@/router";
 import { defineStore } from "pinia";
 import { fetchWrapper } from "@/utils/helpers/fetch-wrapper";
+import { isSuperAdminName } from "@/utils/superAdmin";
 
 const baseUrl = `${import.meta.env.VITE_API_URL}/auth`;
 
@@ -47,9 +48,9 @@ export const useAuthStore = defineStore("auth", {
     returnUrl: null,
   }),
   getters: {
-    // Only the SUPERADMIN account can manage users
+    // Only the SUPER_ADMIN account can manage users
     isSuperAdmin: (state) =>
-      state.user?.username?.toUpperCase() === "SUPERADMIN",
+      isSuperAdminName(state.user?.username),
   },
   actions: {
     async login(username, password, remember = true) {
@@ -73,6 +74,20 @@ export const useAuthStore = defineStore("auth", {
       storage.setItem("ACCESS_TOKEN", JSON.stringify(access_token));
 
       router.push("/");
+    },
+
+    // Rename yourself. The API returns a new token (the old one has the old
+    // username), saved where the session already lives so "remember me" holds.
+    async changeUsername({ username, currentPassword }) {
+      const { data } = await fetchWrapper.post(`${baseUrl}/change-username`, {
+        username,
+        currentPassword,
+      });
+      const storage = localStorage.getItem("ACCESS_TOKEN") ? localStorage : sessionStorage;
+      this.user = { ...this.user, ...data.user };
+      this.access_token = data.access_token;
+      storage.setItem("USER", JSON.stringify(this.user));
+      storage.setItem("ACCESS_TOKEN", JSON.stringify(data.access_token));
     },
 
     // Throws on failure (error.status 400 = current password wrong / invalid new one)

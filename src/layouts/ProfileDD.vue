@@ -10,7 +10,7 @@ export default {
     const listItem = [
       { title: "ข้อมูลส่วนตัว", action: "profile", icon: "mdi-account-circle-outline" },
       { title: "เปลี่ยนรหัสผ่าน", action: "change-pwd", icon: "mdi-lock-reset" },
-      // Only SUPERADMIN sees the user management page
+      // Only SUPER_ADMIN sees the user management page
       ...(authStore.isSuperAdmin
         ? [
             { title: "จัดการผู้ใช้", action: "users", icon: "mdi-account-group-outline" },

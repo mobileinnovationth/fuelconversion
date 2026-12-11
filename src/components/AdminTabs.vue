@@ -1,5 +1,5 @@
 <script setup>
-// Switches between the SUPERADMIN pages
+// Switches between the SUPER_ADMIN pages
 const tabs = [
   { to: "/admin/users", label: "ผู้ใช้", icon: "mdi-account-group-outline" },
   { to: "/admin/companies", label: "บริษัท", icon: "mdi-domain" },
