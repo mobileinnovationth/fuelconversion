@@ -1,12 +1,9 @@
 <template>
   <v-app>
     <v-main class="auth-main">
-      <v-container
-        fluid
-        class="auth-content d-flex align-center justify-center"
-      >
+      <div class="auth-content">
         <router-view />
-      </v-container>
+      </div>
       <AppFooter />
     </v-main>
   </v-app>
@@ -17,7 +14,7 @@ import AppFooter from "@/components/AppFooter.vue";
 </script>
 
 <style scoped>
-.auth-main :deep(.v-main__scroller),
+/* pages fill the space between the top and the footer */
 .auth-main {
   display: flex;
   flex-direction: column;
@@ -25,5 +22,7 @@ import AppFooter from "@/components/AppFooter.vue";
 }
 .auth-content {
   flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 </style>

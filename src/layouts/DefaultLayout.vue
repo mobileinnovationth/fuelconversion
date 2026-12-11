@@ -95,9 +95,6 @@ const menuOpen = ref(false);
 .main-content {
   flex: 1;
 }
-.app-footer {
-  border-top: 1px solid var(--fc-border);
-}
 
 .topbar {
   background: var(--fc-surface) !important;

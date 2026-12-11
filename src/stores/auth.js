@@ -5,22 +5,39 @@ import { fetchWrapper } from "@/utils/helpers/fetch-wrapper";
 
 const baseUrl = `${import.meta.env.VITE_API_URL}/auth`;
 
+// "Remember me" keeps the user in localStorage (survives closing the browser);
+// otherwise sessionStorage (cleared when the browser closes).
+const readStoredUser = () => {
+  try {
+    return JSON.parse(
+      localStorage.getItem("USER") || sessionStorage.getItem("USER") || "null",
+    );
+  } catch {
+    return null;
+  }
+};
+
 export const useAuthStore = defineStore("auth", {
   id: "auth",
   state: () => ({
-    user: JSON.parse(localStorage.getItem("USER") || "null"),
+    user: readStoredUser(),
     // access_token: JSON.parse(localStorage.getItem("ACCESS_TOKEN") || "null"),
     returnUrl: null,
   }),
   actions: {
-    async login(username, password) {
+    async login(username, password, remember = true) {
       const { data } = await fetchWrapper.post(`${baseUrl}/login`, {
         username,
         password,
       });
       const { user } = data;
       this.user = user;
-      localStorage.setItem("USER", JSON.stringify(user));
+      localStorage.removeItem("USER");
+      sessionStorage.removeItem("USER");
+      (remember ? localStorage : sessionStorage).setItem(
+        "USER",
+        JSON.stringify(user),
+      );
 
       router.push("/");
     },
@@ -43,6 +60,7 @@ export const useAuthStore = defineStore("auth", {
       this.access_token = null;
       localStorage.removeItem("ACCESS_TOKEN");
       localStorage.removeItem("USER");
+      sessionStorage.removeItem("USER");
 
       router.replace("/auth/login");
 

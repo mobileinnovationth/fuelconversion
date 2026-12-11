@@ -41,7 +41,10 @@ function request(method) {
       // 🌐 network failure (server down, offline, CORS) — fetch throws TypeError
       if (error instanceof TypeError) {
         return Promise.reject(
-          "Cannot connect to the server. Please check your internet connection and try again.",
+          apiError(
+            "Cannot connect to the server. Please check your internet connection and try again.",
+            0,
+          ),
         );
       }
       throw error;
@@ -138,13 +141,13 @@ async function handleResponse(response) {
       }
 
       // ✅ support error / message / statusText
-      const error =
+      const message =
         data?.error ||
         data?.message ||
         response.statusText ||
         "Internal Server Error";
 
-      return Promise.reject(error);
+      return Promise.reject(apiError(String(message), response.status));
     }
 
     return data;
@@ -168,11 +171,23 @@ async function handleResponse(response) {
     const isReadable = text && text.length <= 300 && !text.startsWith("<");
 
     return Promise.reject(
-      isReadable
-        ? text
-        : `Request failed (${response.status} ${response.statusText || "Error"})`,
+      apiError(
+        isReadable
+          ? text
+          : `Request failed (${response.status} ${response.statusText || "Error"})`,
+        response.status,
+      ),
     );
   }
 
   return blobData;
+}
+
+/* -------------------
+   Error with HTTP status (0 = could not reach the server)
+-------------------- */
+function apiError(message, status) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
 }
