@@ -9,9 +9,13 @@ export default {
 
     const listItem = [
       { title: "ข้อมูลส่วนตัว", action: "profile", icon: "mdi-account-circle-outline" },
+      { title: "เปลี่ยนรหัสผ่าน", action: "change-pwd", icon: "mdi-lock-reset" },
       // Only SUPERADMIN sees the user management page
       ...(authStore.isSuperAdmin
-        ? [{ title: "จัดการผู้ใช้", action: "users", icon: "mdi-account-group-outline" }]
+        ? [
+            { title: "จัดการผู้ใช้", action: "users", icon: "mdi-account-group-outline" },
+            { title: "จัดการบริษัท", action: "companies", icon: "mdi-domain" },
+          ]
         : []),
       { title: "logout", action: "logout", icon: "mdi-logout" },
     ];
@@ -31,10 +35,14 @@ export default {
       } else if (action === "users") {
         this.$emit("navigate");
         router.push("/admin/users");
+      } else if (action === "companies") {
+        this.$emit("navigate");
+        router.push("/admin/companies");
       } else if (action === "edit-profile") {
         router.replace("/edit-profile");
       } else if (action === "change-pwd") {
-        router.replace("/change-password");
+        this.$emit("navigate");
+        router.push({ path: "/profile", query: { "change-password": "1" } });
       }
     },
   },

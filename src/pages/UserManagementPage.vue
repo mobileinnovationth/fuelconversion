@@ -3,6 +3,8 @@ import { computed, onMounted, reactive, ref } from "vue";
 import Swal from "sweetalert2";
 import { useAuthStore } from "@/stores/auth";
 import { useUsersStore } from "@/stores/users";
+import { useRoute } from "vue-router";
+import AdminTabs from "@/components/AdminTabs.vue";
 
 const authStore = useAuthStore();
 const usersStore = useUsersStore();
@@ -10,7 +12,8 @@ const usersStore = useUsersStore();
 const loading = ref(false);
 const loadError = ref("");
 const search = ref("");
-const companyFilter = ref("");
+// /admin/users?company=<code> opens the list filtered (linked from the company page)
+const companyFilter = ref(String(useRoute().query.company || ""));
 
 const load = async () => {
   loading.value = true;
@@ -80,6 +83,31 @@ const fieldErrors = computed(() => {
 });
 const shownErrors = computed(() => (submitted.value ? fieldErrors.value : {}));
 
+// 10 characters without look-alikes (0/O, 1/l/I)
+const randomPassword = () => {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  const bytes = crypto.getRandomValues(new Uint32Array(10));
+  return Array.from(bytes, (n) => chars[n % chars.length]).join("");
+};
+
+// Copies to the clipboard; onFail runs when the browser blocks it (e.g. plain http)
+const copyText = async (text, onFail) => {
+  try {
+    await navigator.clipboard.writeText(text);
+    Swal.fire({ toast: true, position: "top", icon: "success", title: "คัดลอกแล้ว", timer: 1200, showConfirmButton: false });
+  } catch {
+    onFail?.();
+  }
+};
+
+const generateNewUserPassword = () => {
+  form.password = randomPassword();
+  showPassword.value = true; // show it so it can be passed on to the user
+};
+
+const copyNewUserPassword = () =>
+  copyText(form.password, () => (showPassword.value = true));
+
 const openDialog = () => {
   Object.assign(form, {
     username: "",
@@ -113,6 +141,71 @@ const createUser = async () => {
     formError.value = error.message || "เพิ่มผู้ใช้ไม่สำเร็จ";
   } finally {
     saving.value = false;
+  }
+};
+
+/* ---------- Reset password ---------- */
+const resetDialog = ref(false);
+const resetTarget = ref(null);
+const resetting = ref(false);
+const resetSubmitted = ref(false);
+const resetError = ref("");
+const showNewPassword = ref(false);
+const showAdminPassword = ref(false);
+const reset = reactive({ password: "", confirm: "", admin: "" });
+
+const resetErrors = computed(() => {
+  if (!resetSubmitted.value) return {};
+  const e = {};
+  if (!reset.password) e.password = "กรุณากรอกรหัสผ่านใหม่";
+  else if (reset.password.length < 6) e.password = "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร";
+  if (reset.confirm !== reset.password) e.confirm = "รหัสผ่านทั้งสองช่องไม่ตรงกัน";
+  if (!reset.admin) e.admin = "กรุณากรอกรหัสผ่านของคุณเพื่อยืนยัน";
+  return e;
+});
+
+const openReset = (user) => {
+  resetTarget.value = user;
+  Object.assign(reset, { password: "", confirm: "", admin: "" });
+  resetSubmitted.value = false;
+  resetError.value = "";
+  showNewPassword.value = false;
+  showAdminPassword.value = false;
+  resetDialog.value = true;
+};
+
+const generatePassword = () => {
+  const value = randomPassword();
+  reset.password = value;
+  reset.confirm = value;
+  showNewPassword.value = true;
+};
+
+const copyPassword = () =>
+  copyText(reset.password, () => (showNewPassword.value = true));
+
+const submitReset = async () => {
+  resetSubmitted.value = true;
+  resetError.value = "";
+  if (Object.keys(resetErrors.value).length) return;
+
+  resetting.value = true;
+  try {
+    await usersStore.resetPassword(resetTarget.value.id, reset.password, reset.admin);
+    resetDialog.value = false;
+    Swal.fire({
+      icon: "success",
+      title: "รีเซ็ตรหัสผ่านแล้ว",
+      html: `แจ้งรหัสผ่านใหม่ให้ <b>${resetTarget.value.username}</b> ทราบ`,
+      confirmButtonText: "OK",
+    });
+  } catch (error) {
+    resetError.value =
+      error.message === "Superadmin password is incorrect"
+        ? "รหัสผ่านของคุณไม่ถูกต้อง"
+        : error.message || "รีเซ็ตรหัสผ่านไม่สำเร็จ";
+  } finally {
+    resetting.value = false;
   }
 };
 
@@ -154,6 +247,8 @@ const deleteUser = async (user) => {
       <v-icon icon="mdi-arrow-left" size="18" />
       กลับไปหน้าแปลงไฟล์
     </router-link>
+
+    <AdminTabs />
 
     <div class="intro">
       <div>
@@ -234,6 +329,19 @@ const deleteUser = async (user) => {
               </td>
               <td class="nowrap">{{ formatDate(u.created_at) }}</td>
               <td class="col-action">
+                <v-tooltip text="รีเซ็ตรหัสผ่าน" location="left">
+                  <template #activator="{ props }">
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      :aria-label="`รีเซ็ตรหัสผ่าน ${u.username}`"
+                      v-bind="props"
+                      @click="openReset(u)"
+                    >
+                      <v-icon icon="mdi-lock-reset" size="20" />
+                    </button>
+                  </template>
+                </v-tooltip>
                 <v-tooltip
                   :text="isSuper(u.username) || isMe(u.username) ? 'ลบบัญชีนี้ไม่ได้' : 'ลบผู้ใช้'"
                   location="left"
@@ -294,8 +402,14 @@ const deleteUser = async (user) => {
         </div>
 
         <div class="field">
-          <label for="new-password">รหัสผ่าน</label>
-          <div class="input-wrap">
+          <div class="label-row">
+            <label for="new-password">รหัสผ่าน</label>
+            <button type="button" class="link-btn" @click="generateNewUserPassword">
+              <v-icon icon="mdi-dice-multiple-outline" size="16" />
+              สุ่มรหัสผ่าน
+            </button>
+          </div>
+          <div class="input-wrap two">
             <input
               id="new-password"
               v-model="form.password"
@@ -304,6 +418,15 @@ const deleteUser = async (user) => {
               placeholder="อย่างน้อย 6 ตัวอักษร"
               :class="{ invalid: shownErrors.password }"
             />
+            <button
+              type="button"
+              class="icon-btn copy"
+              aria-label="คัดลอกรหัสผ่าน"
+              :disabled="!form.password"
+              @click="copyNewUserPassword"
+            >
+              <v-icon icon="mdi-content-copy" size="18" />
+            </button>
             <button
               type="button"
               class="icon-btn eye"
@@ -336,406 +459,137 @@ const deleteUser = async (user) => {
         </div>
       </form>
     </v-dialog>
+
+    <!-- Reset password -->
+    <v-dialog v-model="resetDialog" max-width="460" :persistent="resetting">
+      <form class="dialog" novalidate @submit.prevent="submitReset">
+        <div class="dialog-head">
+          <h2>รีเซ็ตรหัสผ่าน</h2>
+          <button type="button" class="icon-btn" aria-label="ปิด" :disabled="resetting" @click="resetDialog = false">
+            <v-icon icon="mdi-close" size="20" />
+          </button>
+        </div>
+        <p class="dialog-lead">
+          ตั้งรหัสผ่านใหม่ให้ <b>{{ resetTarget?.username }}</b> รหัสผ่านเดิมจะใช้ไม่ได้อีก
+        </p>
+
+        <div v-if="resetError" class="alert" role="alert">
+          <v-icon icon="mdi-alert-circle-outline" size="20" />
+          <div>{{ resetError }}</div>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="reset-password">รหัสผ่านใหม่</label>
+            <button type="button" class="link-btn" @click="generatePassword">
+              <v-icon icon="mdi-dice-multiple-outline" size="16" />
+              สุ่มรหัสผ่าน
+            </button>
+          </div>
+          <div class="input-wrap two">
+            <input
+              id="reset-password"
+              v-model="reset.password"
+              :type="showNewPassword ? 'text' : 'password'"
+              autocomplete="new-password"
+              placeholder="อย่างน้อย 6 ตัวอักษร"
+              :class="{ invalid: resetErrors.password }"
+            />
+            <button
+              type="button"
+              class="icon-btn copy"
+              aria-label="คัดลอกรหัสผ่าน"
+              :disabled="!reset.password"
+              @click="copyPassword"
+            >
+              <v-icon icon="mdi-content-copy" size="18" />
+            </button>
+            <button
+              type="button"
+              class="icon-btn eye"
+              :aria-label="showNewPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'"
+              @click="showNewPassword = !showNewPassword"
+            >
+              <v-icon :icon="showNewPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline'" size="20" />
+            </button>
+          </div>
+          <div v-if="resetErrors.password" class="field-error">{{ resetErrors.password }}</div>
+        </div>
+
+        <div class="field">
+          <label for="reset-confirm">ยืนยันรหัสผ่านใหม่</label>
+          <div class="input-wrap">
+            <input
+              id="reset-confirm"
+              v-model="reset.confirm"
+              :type="showNewPassword ? 'text' : 'password'"
+              autocomplete="new-password"
+              :class="{ invalid: resetErrors.confirm }"
+            />
+            <!-- Same toggle as the new password, so both fields show/hide together -->
+            <button
+              type="button"
+              class="icon-btn eye"
+              :aria-label="showNewPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'"
+              @click="showNewPassword = !showNewPassword"
+            >
+              <v-icon :icon="showNewPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline'" size="20" />
+            </button>
+          </div>
+          <div v-if="resetErrors.confirm" class="field-error">{{ resetErrors.confirm }}</div>
+        </div>
+
+        <div class="field confirm-box">
+          <label for="reset-admin">รหัสผ่านของคุณ ({{ authStore.user?.username }})</label>
+          <div class="input-wrap">
+            <input
+              id="reset-admin"
+              v-model="reset.admin"
+              :type="showAdminPassword ? 'text' : 'password'"
+              autocomplete="current-password"
+              :class="{ invalid: resetErrors.admin }"
+            />
+            <button
+              type="button"
+              class="icon-btn eye"
+              :aria-label="showAdminPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'"
+              @click="showAdminPassword = !showAdminPassword"
+            >
+              <v-icon :icon="showAdminPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline'" size="20" />
+            </button>
+          </div>
+          <div v-if="resetErrors.admin" class="field-error">{{ resetErrors.admin }}</div>
+          <div v-else class="field-hint">ใช้ยืนยันว่าเป็นผู้ดูแลระบบจริง</div>
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn-secondary" :disabled="resetting" @click="resetDialog = false">ยกเลิก</button>
+          <button type="submit" class="btn-primary" :disabled="resetting">
+            <v-progress-circular v-if="resetting" indeterminate size="18" width="2" />
+            {{ resetting ? "กำลังบันทึก…" : "รีเซ็ตรหัสผ่าน" }}
+          </button>
+        </div>
+      </form>
+    </v-dialog>
   </div>
 </template>
 
 <style lang="scss" scoped>
-.page {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 32px 20px 64px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  color: var(--fc-text);
-}
-.back-link {
-  align-self: flex-start;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-  color: var(--fc-accent);
+@use "@/styles/admin";
 
-  &:hover {
-    color: var(--fc-accent-hover);
-  }
-}
-.intro {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-
-  h1 {
-    margin: 0 0 6px;
-    font-size: 30px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-  }
-  p {
-    margin: 0;
-    font-size: 15px;
-    color: var(--fc-muted);
-  }
-}
-
-.card {
-  background: var(--fc-surface);
-  border: 1px solid var(--fc-border);
-  border-radius: 16px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* ---------- Toolbar ---------- */
-.toolbar {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.search {
-  flex: 1 1 260px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--fc-border-strong);
-  border-radius: 10px;
-  background: var(--fc-surface);
-  color: var(--fc-subtle);
-
-  &:focus-within {
-    border-color: var(--fc-accent);
-    box-shadow: 0 0 0 3px var(--fc-accent-soft);
-  }
-  input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: var(--fc-text);
-    font: inherit;
-    font-size: 15px;
-  }
-}
-.filter {
-  flex: 0 1 220px;
-}
-select,
-.field input {
-  width: 100%;
-  height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--fc-border-strong);
-  border-radius: 10px;
-  background: var(--fc-surface);
-  color: var(--fc-text);
-  font: inherit;
-  font-size: 15px;
-
-  &:focus {
-    outline: 0;
-    border-color: var(--fc-accent);
-    box-shadow: 0 0 0 3px var(--fc-accent-soft);
-  }
-  &.invalid {
-    border-color: var(--fc-danger);
-  }
-}
-select {
-  cursor: pointer;
-}
-.summary {
-  font-size: 14px;
-  color: var(--fc-muted);
-
-  b {
-    color: var(--fc-text);
-  }
-}
-
-/* ---------- Table ---------- */
-.table-wrap {
-  border: 1px solid var(--fc-border);
-  border-radius: 12px;
-  overflow-x: auto;
-}
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 15px;
-}
-th {
-  text-align: left;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--fc-subtle);
-  background: var(--fc-thead);
-  padding: 12px 16px;
-  white-space: nowrap;
-}
-td {
-  padding: 12px 16px;
-  border-top: 1px solid var(--fc-border);
-  vertical-align: middle;
-}
-tbody tr:hover td {
-  background: var(--fc-accent-tint);
-}
 .col-action {
-  width: 56px;
-  text-align: right;
-}
-.nowrap {
-  white-space: nowrap;
-  color: var(--fc-text2);
-}
-.sub {
-  font-size: 12px;
-  color: var(--fc-subtle);
-}
-.user-cell {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.avatar {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  font-weight: 700;
-  background: var(--fc-accent-soft);
-  color: var(--fc-accent);
-}
-.username {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.badge {
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-  background: var(--fc-chip);
-  color: var(--fc-text2);
-}
-.badge-admin {
-  background: var(--fc-accent-soft);
-  color: var(--fc-accent);
-}
-.empty {
-  text-align: center;
-  padding: 32px 16px;
-  color: var(--fc-subtle);
-}
-.state {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 40px 0;
-  color: var(--fc-muted);
-}
-
-/* ---------- Alerts / buttons ---------- */
-.alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid var(--fc-danger-border);
-  background: var(--fc-danger-bg);
-  color: var(--fc-danger);
-  font-size: 14px;
-
-  > div {
-    flex: 1;
-  }
-  .btn-secondary {
-    height: 34px;
-  }
-}
-.alert-title {
-  font-weight: 600;
-}
-
-.btn-primary {
-  height: 44px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--fc-accent);
-  color: var(--fc-on-accent);
-  font-size: 15px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--fc-accent-hover);
-  }
-}
-.btn-secondary {
-  height: 44px;
-  padding: 0 14px;
-  flex-shrink: 0;
-  border-radius: 10px;
-  border: 1px solid var(--fc-border-strong);
-  background: var(--fc-surface);
-  color: var(--fc-text2);
-  font-size: 14px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--fc-chip);
-  }
-}
-.icon-btn {
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--fc-subtle);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--fc-chip);
-    color: var(--fc-text);
-  }
-  &.danger:hover:not(:disabled) {
-    background: var(--fc-danger-bg);
-    color: var(--fc-danger);
-  }
-}
-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-button:focus-visible,
-.back-link:focus-visible {
-  outline: 2px solid var(--fc-accent);
-  outline-offset: 2px;
-}
-
-/* ---------- Dialog ---------- */
-.dialog {
-  background: var(--fc-surface);
-  color: var(--fc-text);
-  border: 1px solid var(--fc-border);
-  border-radius: 16px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.dialog-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  h2 {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 700;
-  }
-}
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-
-  label {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--fc-text2);
-  }
-}
-.input-wrap {
-  position: relative;
-
-  input {
-    padding-right: 44px;
-  }
-  /* Edge adds its own reveal button — we already have one */
-  input::-ms-reveal,
-  input::-ms-clear {
-    display: none;
-  }
-  .eye {
-    position: absolute;
-    right: 4px;
-    top: 4px;
-  }
-}
-.field-error {
-  font-size: 13px;
-  color: var(--fc-danger);
-}
-.field-hint {
-  font-size: 13px;
-  color: var(--fc-subtle);
-}
-.dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 4px;
+  width: 96px;
 }
 
 @media (max-width: 560px) {
-  .page {
-    padding-top: 20px;
-  }
-  .intro h1 {
-    font-size: 24px;
-  }
-  .intro .btn-primary {
-    width: 100%;
-  }
-  .card {
-    padding: 16px;
-  }
-  .filter {
-    flex: 1 1 auto;
-  }
   th:nth-child(3),
   td:nth-child(3),
   .avatar,
   td .sub {
     display: none;
   }
-  th,
-  td {
-    padding: 12px;
-  }
   .col-action {
-    width: 44px;
+    width: 84px;
   }
 }
 </style>

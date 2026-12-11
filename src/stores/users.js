@@ -23,6 +23,12 @@ export const useUsersStore = defineStore("users", {
   getters: {
     companyName: (state) => (code) =>
       state.companies.find((c) => c.company_code === code)?.name || null,
+    userCount: (state) => (code) =>
+      state.users.filter((u) => u.company_code === code).length,
+    hasSuperAdmin: (state) => (code) =>
+      state.users.some(
+        (u) => u.company_code === code && u.username?.toUpperCase() === "SUPERADMIN",
+      ),
   },
 
   actions: {
@@ -41,9 +47,33 @@ export const useUsersStore = defineStore("users", {
       await this.fetchAll();
     },
 
+    // adminPassword = the SUPERADMIN's own password, checked by the API
+    async resetPassword(id, newPassword, adminPassword) {
+      await fetchWrapper.put(`${usersUrl}/${id}/password`, {
+        new_password: newPassword,
+        admin_password: adminPassword,
+      });
+    },
+
     async deleteUser(id) {
       await fetchWrapper.delete(`${usersUrl}/${id}`);
       this.users = this.users.filter((u) => u.id !== id);
+    },
+
+    async createCompany(name) {
+      await fetchWrapper.post(companiesUrl, { name });
+      await this.fetchAll();
+    },
+
+    async renameCompany(id, name) {
+      await fetchWrapper.put(`${companiesUrl}/${id}`, { name });
+      await this.fetchAll();
+    },
+
+    // The API also deletes the company's users, so reload both lists
+    async deleteCompany(id) {
+      await fetchWrapper.delete(`${companiesUrl}/${id}`);
+      await this.fetchAll();
     },
   },
 });

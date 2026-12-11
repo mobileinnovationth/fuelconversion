@@ -82,6 +82,8 @@ const submit = async () => {
       kind: "error",
       text: "แปลงไม่สำเร็จ กรุณาตรวจสอบไฟล์แล้วลองใหม่",
     };
+    // 401: the "session expired" popup is already showing — don't cover it
+    if (error?.status === 401) return;
     AlertComponent.warning(
       "An error occurred while converting the files.",
       reason,

@@ -24,5 +24,11 @@ export default {
       component: () => import("@/pages/UserManagementPage.vue"),
       meta: { requiresSuperAdmin: true },
     },
+    {
+      path: "admin/companies",
+      name: "CompanyManagement",
+      component: () => import("@/pages/CompanyManagementPage.vue"),
+      meta: { requiresSuperAdmin: true },
+    },
   ],
 };

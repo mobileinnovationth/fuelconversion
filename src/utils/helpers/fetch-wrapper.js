@@ -1,6 +1,5 @@
 import { useAuthStore } from "@/stores/auth";
 import { useLoadingStore } from "@/stores/loading"; // ✅ new global loader
-import router from "@/router";
 import Swal from "sweetalert2";
 
 export const fetchWrapper = {
@@ -124,20 +123,17 @@ async function handleResponse(response) {
     }
 
     if (!response.ok) {
-      // 🔒 Unauthorized
-      if ([401, 403].includes(response.status) && user) {
+      // 🔒 401 = token missing / expired / invalid → sign in again.
+      // (403 = signed in but not allowed: only an error, the session stays.)
+      if (response.status === 401 && user) {
         Swal.fire({
-          icon: "error",
-          title: "Session expired",
-          text: "Invalid or expired token. Please login again.",
-          footer: "Please contact IT Admin",
-          confirmButtonText: "Logout",
-          confirmButtonColor: "red",
-        }).then((result) => {
-          if (result.isConfirmed) logout();
-        });
-
-        router.push("/auth/login");
+          icon: "warning",
+          title: "เซสชันหมดอายุ",
+          text: "กรุณาเข้าสู่ระบบอีกครั้ง",
+          confirmButtonText: "เข้าสู่ระบบ",
+          allowOutsideClick: false,
+          allowEscapeKey: false,
+        }).then(() => logout());
       }
 
       // ✅ support error / message / statusText
