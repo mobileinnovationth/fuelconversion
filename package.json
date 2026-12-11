@@ -2,7 +2,7 @@
   "name": "fuelconversion",
   "private": true,
   "type": "module",
-  "version": "0.0.0",
+  "version": "1.0.1",
   "scripts": {
     "start": "vite",
     "local": "vite --host",
@@ -10,7 +10,8 @@
     "build": "run-p type-check \"build-only {@}\" --",
     "preview": "vite preview",
     "build-only": "vite build",
-    "type-check": "vue-tsc --build --force"
+    "type-check": "vue-tsc --build --force",
+    "prepare": "node scripts/setup-git-hooks.js"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-thai": "^5.3.1",
